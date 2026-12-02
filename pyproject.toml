@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "md-cli"
+dynamic = ["version"]
+description = "A Markdown renderer for the Linux command line"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.8"
+dependencies = []
+
+[project.optional-dependencies]
+highlight = ["pygments>=2.0"]
+test = ["pytest"]
+
+[project.scripts]
+md = "mdcli.cli:main"
+mdcli = "mdcli.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "mdcli.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
