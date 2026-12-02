@@ -5,6 +5,8 @@ A Markdown renderer for Linux command lines. Pure Python, no required dependenci
 ```console
 $ md README.md
 $ curl -s https://example.com/notes.md | md
+$ md -i README.md        # scrollable viewer
+$ md -ie README.md       # viewer using the full terminal width
 $ md -p docs/*.md        # page through less
 ```
 
@@ -20,16 +22,31 @@ This installs the `md` command (also available as `mdcli` or `python -m mdcli`).
 ## Usage
 
 ```
-md [-h] [-w WIDTH] [--color {auto,always,never}] [--no-highlight] [-p] [-V] [FILE ...]
+md [-h] [-w WIDTH] [-e] [-i] [--color {auto,always,never}] [--no-highlight] [-p] [-V] [FILE ...]
 ```
 
 | Option | Description |
 |---|---|
 | `FILE` | Markdown file(s) to render; `-` or no argument reads stdin |
 | `-w`, `--width` | Wrap width (default: terminal width, at most 100) |
+| `-e`, `--extend` | Use the full terminal width (no 100-column cap); in `-i` mode it re-flows on resize |
+| `-i`, `--interactive` | Open a scrollable viewer (see keys below) |
 | `--color` | `auto` (default) colors only when writing to a terminal and `NO_COLOR` is unset |
 | `--no-highlight` | Disable syntax highlighting in code blocks |
 | `-p`, `--pager` | Show output in `$PAGER` (default `less`, with `LESS=FRX`) |
+
+### Interactive viewer keys
+
+| Key | Action |
+|---|---|
+| `↓` `j` `Enter` / `↑` `k` | Scroll one line |
+| `Space` `f` `PgDn` / `b` `PgUp` | Scroll one page |
+| `d` / `u` | Scroll half a page |
+| `g` `Home` / `G` `End` | Jump to top / bottom |
+| Mouse wheel | Scroll (in terminals supporting alternate-scroll mode) |
+| `q` `Esc` | Quit |
+
+The viewer re-renders when the terminal is resized, keeping your place in the document.
 
 ## Supported Markdown
 

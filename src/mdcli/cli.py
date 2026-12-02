@@ -68,6 +68,19 @@ def build_parser():
         help="wrap width in columns (default: terminal width, at most %d)" % DEFAULT_MAX_WIDTH,
     )
     p.add_argument(
+        "-e",
+        "--extend",
+        action="store_true",
+        help="use the full terminal width (no %d-column cap); with -i it follows resizes"
+        % DEFAULT_MAX_WIDTH,
+    )
+    p.add_argument(
+        "-i",
+        "--interactive",
+        action="store_true",
+        help="open a scrollable viewer (arrows/j/k, space/b, g/G, mouse wheel, q to quit)",
+    )
+    p.add_argument(
         "--color",
         choices=("auto", "always", "never"),
         default="auto",
@@ -96,25 +109,38 @@ def main(argv=None):
     if files == ["-"] and sys.stdin.isatty():
         p.error("no input: pass a FILE or pipe Markdown into stdin")
 
-    if args.width is not None:
-        width = args.width
-    else:
-        width = min(shutil.get_terminal_size((80, 24)).columns, DEFAULT_MAX_WIDTH)
     color = _use_color(args.color, sys.stdout)
 
+    def width_for(columns):
+        if args.width is not None:
+            return args.width
+        return columns if args.extend else min(columns, DEFAULT_MAX_WIDTH)
+
     status = 0
-    outputs = []
+    sources = []
     for path in files:
         try:
-            source = _read(path)
+            sources.append(_read(path))
         except OSError as exc:
             print("md: %s: %s" % (path, exc.strerror or exc), file=sys.stderr)
             status = 1
-            continue
-        outputs.append(render(source, width=width, color=color, highlight=not args.no_highlight))
-    text = "\n".join(outputs)
 
+    def render_all(width):
+        return "\n".join(
+            render(src, width=width, color=color, highlight=not args.no_highlight) for src in sources
+        )
+
+    interactive = args.interactive and sys.stdout.isatty() and os.path.exists("/dev/tty")
     try:
+        if interactive:
+            from .viewer import run
+
+            title = ", ".join("stdin" if f == "-" else f for f in files)
+            # Never render wider than the screen, or lines would wrap in the viewer.
+            run(lambda cols: render_all(min(width_for(cols), cols)).rstrip("\n").split("\n"),
+                title, color)
+            return status
+        text = render_all(width_for(shutil.get_terminal_size((80, 24)).columns))
         if args.pager and sys.stdout.isatty():
             _page(text)
         else:
